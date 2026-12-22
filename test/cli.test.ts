@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import type { Report } from '../src/forecast.ts';
-import { tempDir } from './helpers.ts';
+import { SCHEMA, tempDir } from './helpers.ts';
 
 const cli = (...args: string[]): { status: number | null; stdout: string; stderr: string } =>
   spawnSync(process.execPath, ['src/cli.ts', ...args], { encoding: 'utf8' });
@@ -65,6 +65,7 @@ test('mistakes exit with 1 and one clear line', () => {
     [['forecast', '--policy', p, '--inventory', broken], /not valid JSON/],
     [['forecast', '--policy', p, '--inventory', join(dir, 'gone.json')], /ENOENT/],
     [['forecast', '--policy', p, '--inventory', broken, '--html', broken], /input file/],
+    [['forecast', '--policy', p, '--inventory', dir, '--schema', SCHEMA], /could not be read/],
     [['generate', '--out', dir, '--objects', '0'], /from 1 to/],
     [['generate', '--out', dir, '--date', '2026-13-01'], /YYYY-MM-DD/],
   ];

@@ -107,12 +107,18 @@ function parseSchema(s: string): string[] {
 
 /** Lines of a plain or gzip file, without loading it. */
 async function* lines(path: string): AsyncGenerator<string> {
+  const unreadable = (e: unknown): UserError =>
+    new UserError(`${path} could not be read (${(e as Error).message}). Download it again.`);
   const head = Buffer.alloc(2);
-  const fd = openSync(path, 'r');
   try {
-    readSync(fd, head, 0, 2, 0);
-  } finally {
-    closeSync(fd);
+    const fd = openSync(path, 'r');
+    try {
+      readSync(fd, head, 0, 2, 0);
+    } finally {
+      closeSync(fd);
+    }
+  } catch (e) {
+    throw unreadable(e);
   }
   const file = createReadStream(path);
   const gz = head[0] === 0x1f && head[1] === 0x8b;
@@ -137,7 +143,7 @@ async function* lines(path: string): AsyncGenerator<string> {
     }
   } catch (e) {
     if (e instanceof UserError) throw e;
-    throw new UserError(`${path} could not be read (${(e as Error).message}). Download it again.`);
+    throw unreadable(e);
   } finally {
     file.destroy();
   }

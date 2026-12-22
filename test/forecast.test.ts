@@ -175,3 +175,10 @@ test('reports escape bucket content and carry source and date of prices', async 
     assert.match(out, /pricing\.us-east-1\.amazonaws\.com/);
   }
 });
+
+test('a one-day window and a policy without effect still give a report', async () => {
+  const r = await run(tempDir(), csv(repeat(1, 0, JAN1)), [deep(5)], { days: 1 });
+  assert.equal(r.policies[0]!.breakEvenDay, null);
+  assert.ok(!/NaN|Infinity|undefined/.test(renderHtml(r) + renderText(r)));
+  assert.match(renderText(r), /Changes nothing/);
+});
