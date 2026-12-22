@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "region": "us-east-1",
+  "currency": "USD",
+  "asOf": "2026-12-22",
+  "sources": [
+    "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonS3/current/us-east-1/index.json (published 2026-12-14)",
+    "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonS3GlacierDeepArchive/current/us-east-1/index.json (published 2026-12-10)"
+  ],
+  "storagePerGBMonth": {
+    "STANDARD": [
+      { "upToGB": 51200, "price": 0.023 },
+      { "upToGB": 512000, "price": 0.022 },
+      { "upToGB": null, "price": 0.021 }
+    ],
+    "STANDARD_IA": [{ "upToGB": null, "price": 0.0125 }],
+    "ONEZONE_IA": [{ "upToGB": null, "price": 0.01 }],
+    "INT_FREQUENT": [
+      { "upToGB": 51200, "price": 0.023 },
+      { "upToGB": 512000, "price": 0.022 },
+      { "upToGB": null, "price": 0.021 }
+    ],
+    "INT_INFREQUENT": [{ "upToGB": null, "price": 0.0125 }],
+    "INT_ARCHIVE_INSTANT": [{ "upToGB": null, "price": 0.004 }],
+    "INT_ARCHIVE": [{ "upToGB": null, "price": 0.0036 }],
+    "INT_DEEP_ARCHIVE": [{ "upToGB": null, "price": 0.00099 }],
+    "GLACIER_IR": [{ "upToGB": null, "price": 0.004 }],
+    "GLACIER": [{ "upToGB": null, "price": 0.0036 }],
+    "DEEP_ARCHIVE": [{ "upToGB": null, "price": 0.00099 }],
+    "REDUCED_REDUNDANCY": [
+      { "upToGB": 1024, "price": 0.024 },
+      { "upToGB": 51200, "price": 0.0236 },
+      { "upToGB": 512000, "price": 0.0232 },
+      { "upToGB": 1024000, "price": 0.0228 },
+      { "upToGB": 5120000, "price": 0.0224 },
+      { "upToGB": null, "price": 0.022 }
+    ]
+  },
+  "transitionPer1000": {
+    "STANDARD_IA": 0.01,
+    "ONEZONE_IA": 0.01,
+    "INTELLIGENT_TIERING": 0.01,
+    "GLACIER_IR": 0.02,
+    "GLACIER": 0.03,
+    "DEEP_ARCHIVE": 0.05
+  },
+  "monitoringPer1000ObjectMonths": 0.0025
+}

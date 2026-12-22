@@ -1,0 +1,14 @@
+{
+  "TransitionDefaultMinimumObjectSize": "all_storage_classes_128K",
+  "Rules": [
+    {
+      "ID": "archive-after-30-days",
+      "Status": "Enabled",
+      "Filter": { "ObjectSizeGreaterThan": 0 },
+      "Transitions": [
+        { "Days": 30, "StorageClass": "GLACIER_IR" },
+        { "Days": 120, "StorageClass": "DEEP_ARCHIVE" }
+      ]
+    }
+  ]
+}

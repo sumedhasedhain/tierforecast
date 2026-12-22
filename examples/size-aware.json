@@ -1,0 +1,19 @@
+{
+  "Rules": [
+    {
+      "ID": "archive-large-objects",
+      "Status": "Enabled",
+      "Filter": { "ObjectSizeGreaterThan": 1048575 },
+      "Transitions": [
+        { "Days": 30, "StorageClass": "GLACIER_IR" },
+        { "Days": 120, "StorageClass": "DEEP_ARCHIVE" }
+      ]
+    },
+    {
+      "ID": "expire-old-logs",
+      "Status": "Enabled",
+      "Filter": { "Prefix": "logs/" },
+      "Expiration": { "Days": 400 }
+    }
+  ]
+}

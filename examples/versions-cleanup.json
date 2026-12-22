@@ -1,0 +1,11 @@
+{
+  "Rules": [
+    {
+      "ID": "tidy-old-versions",
+      "Status": "Enabled",
+      "Filter": { "Prefix": "" },
+      "NoncurrentVersionTransitions": [{ "NoncurrentDays": 30, "StorageClass": "STANDARD_IA" }],
+      "NoncurrentVersionExpiration": { "NoncurrentDays": 90, "NewerNoncurrentVersions": 2 }
+    }
+  ]
+}

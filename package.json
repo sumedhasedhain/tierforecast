@@ -1,0 +1,55 @@
+{
+  "name": "tierforecast",
+  "version": "0.1.0",
+  "description": "Simulates an S3 lifecycle policy on your real object inventory before you switch it on.",
+  "license": "MIT",
+  "author": "Sumedha Sedhain",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sumedhasedhain/tierforecast.git"
+  },
+  "keywords": [
+    "aws",
+    "s3",
+    "lifecycle",
+    "cost",
+    "finops",
+    "glacier",
+    "storage-class",
+    "s3-inventory"
+  ],
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "bin": {
+    "tierforecast": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "prices",
+    "examples",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write .",
+    "test": "node --test --test-concurrency=2 \"test/**/*.test.ts\"",
+    "test:e2e": "playwright test",
+    "screenshots": "playwright test --config playwright.screenshots.config.ts",
+    "bench": "node bench/million.ts"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^24.19.5",
+    "eslint": "^10.17.0",
+    "prettier": "^3.10.3",
+    "typescript": "~6.0",
+    "typescript-eslint": "^8.77.0"
+  }
+}
