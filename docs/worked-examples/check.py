@@ -65,3 +65,24 @@ gb = F(1)
 show("G storage", gb * GIR * months(JAN1, 40) + ((gb + F(32 * KIB, GIB)) * GDA + F(8 * KIB, GIB) * STD) * months(date(2026, 2, 10), 325))
 show("G minimum duration", gb * GIR * months(date(2026, 2, 10), 50))
 show("G transitions", (F("0.02") + F("0.05")) / 1000)
+
+# H. 1,000 objects of 1 GiB already in Intelligent-Tiering, just entered their tier, 90 days.
+monitoring = 1000 * F("0.0025") / 1000 * 3
+jan30, sixty = months(JAN1, 30), months(date(2026, 1, 31), 60)
+show("H frequent", 1000 * (STD * jan30 + SIA * sixty) + monitoring)
+show("H infrequent", 1000 * (SIA * months(JAN1, 60) + GIR * months(date(2026, 3, 2), 30)) + monitoring)
+show("H archive instant", 1000 * GIR * 3 + monitoring)
+
+# I. 1 GiB placed in each class on day 0 and deleted on day 10: the unused rest of the minimum.
+for name, rate, minimum, extra in [
+    ("STANDARD_IA", SIA, 30, 0),
+    ("ONEZONE_IA", F("0.01"), 30, 0),
+    ("GLACIER_IR", GIR, 90, 0),
+    ("GLACIER", GFR, 90, 32 * KIB),
+    ("DEEP_ARCHIVE", GDA, 180, 32 * KIB),
+]:
+    show(f"I {name}", (1 + F(extra, GIB)) * rate * months(date(2026, 1, 11), minimum - 10))
+
+# J. 1 GiB in the optional archive access tiers of Intelligent-Tiering for January.
+for name, rate in [("ARCHIVE", GFR), ("DEEP_ARCHIVE", GDA)]:
+    show(f"J {name}", (1 + F(32 * KIB, GIB)) * rate + F(8 * KIB, GIB) * STD + F("0.0025") / 1000)

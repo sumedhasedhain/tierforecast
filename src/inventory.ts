@@ -39,6 +39,7 @@ export interface ReadStats {
 const MAX_MANIFEST_BYTES = 20_000_000;
 const MAX_LINE = 1 << 20;
 const PARTITIONS = 64;
+const LAST_MS = Date.parse('9999-12-31T00:00:00Z');
 const INT_TIERS: Record<string, IntTier> = {
   FREQUENT: 'INT_FREQUENT',
   INFREQUENT: 'INT_INFREQUENT',
@@ -83,12 +84,17 @@ export function openInventory(paths: string[], schema: string | undefined): Inve
       );
     return found;
   });
-  const created = Number(m['creationTimestamp']);
+  const stamp = m['creationTimestamp'];
+  const created = stamp === undefined ? null : Number(stamp);
+  if (created !== null && !(created > 0 && created <= LAST_MS))
+    throw new UserError(
+      `Manifest ${manifest}: creationTimestamp must be milliseconds since 1970, got ${JSON.stringify(stamp)?.slice(0, 40)}.`,
+    );
   return {
     files,
     schema: parseSchema(m['fileSchema']),
     bucket: typeof m['sourceBucket'] === 'string' ? m['sourceBucket'] : '',
-    created: Number.isFinite(created) && created > 0 ? created : null,
+    created,
   };
 }
 
@@ -200,6 +206,7 @@ export function rowParser(
   const iRepl = col('replicationstatus');
   const iLock = col('objectlockretainuntildate');
   const iHold = col('objectlocklegalholdstatus');
+  const iEventHold = col('objectlockeventholdstatus');
   const iTier = col('intelligenttieringaccesstier');
   const iRef = col('intelligenttieringreferencedate');
   const iTags = col('tags');
@@ -253,10 +260,16 @@ export function rowParser(
     }
     o.cls = cls;
     if (iLock >= 0 && f[iLock]) o.lockedUntil = time(iLock, 'ObjectLockRetainUntilDate');
-    if (iHold >= 0 && f[iHold]!.toLowerCase() === 'on') o.lockedUntil = Infinity;
+    // While an event hold is on, the reported date keeps moving, so it blocks like a legal hold.
+    if ([iHold, iEventHold].some((i) => i >= 0 && f[i]!.toLowerCase() === 'on'))
+      o.lockedUntil = Infinity;
     if (cls === 'INTELLIGENT_TIERING') {
-      const tier = iTier >= 0 ? INT_TIERS[f[iTier]!] : undefined;
-      if (tier === 'INT_ARCHIVE' || tier === 'INT_DEEP_ARCHIVE') o.intFixedTier = tier;
+      const tier = iTier >= 0 ? f[iTier]! : '';
+      if (tier) {
+        if (!Object.hasOwn(INT_TIERS, tier))
+          bad(`Intelligent-Tiering access tier "${tier.slice(0, 40)}" is not valid.`);
+        o.intTier = INT_TIERS[tier]!;
+      }
       if (iRef >= 0 && f[iRef]) o.intReference = time(iRef, 'IntelligentTieringReferenceDate');
     }
     if (iTags >= 0) {

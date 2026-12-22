@@ -42,7 +42,7 @@ The first policy saves money overall and still loses it on two prefixes. A polic
 
 ## With your own bucket
 
-1. [Configure S3 Inventory](https://docs.aws.amazon.com/AmazonS3/latest/userguide/configure-inventory.html) with **CSV** output and the optional fields Size, Last modified date and Storage class. If the bucket has versioning, choose **all versions**.
+1. [Configure S3 Inventory](https://docs.aws.amazon.com/AmazonS3/latest/userguide/configure-inventory.html) with **CSV** output and the optional fields Size, Last modified date and Storage class. If the bucket uses Intelligent-Tiering, add its access tier and reference date. If the bucket has versioning, choose **all versions**.
 2. Download the report's `manifest.json` and every file it lists. Keep the data files beside the manifest, in a `data` folder next to it, or in a `data` folder one level up, as S3 lays them out.
 3. Write the lifecycle configuration in the JSON format of `aws s3api put-bucket-lifecycle-configuration`. Output from `get-bucket-lifecycle-configuration` works as it is.
 4. Run `node dist/cli.js forecast --inventory manifest.json --policy lifecycle.json --html report.html`.
@@ -75,7 +75,7 @@ The HTML report is one file with no scripts and no outside requests. Every chart
 - Filters by prefix, tag and size, and the default that keeps objects under 128 KB in place.
 - Conflicts between rules, the one-action-per-day limit, and which class can move to which.
 - Storage with volume price steps, transition requests, minimum durations, 128 KB minimum billing, the 40 KB archive overhead, and Intelligent-Tiering tiers and monitoring.
-- Object Lock dates, legal holds and unfinished replication, when the inventory has those columns.
+- Object Lock dates, legal and event holds, and unfinished replication, when the inventory has those columns.
 
 Each rule is quoted with its AWS page in [docs/s3-billing-rules.md](docs/s3-billing-rules.md). Expected values for the tests were [calculated separately](docs/worked-examples.md).
 
@@ -84,6 +84,7 @@ Each rule is quoted with its AWS page in [docs/s3-billing-rules.md](docs/s3-bill
 - **An estimate, not a bill.** It uses list prices, without discounts, free tier or tax.
 - **No reads.** Inventories do not show access. Requests, retrievals and restores are excluded, and reading data back from IA or Glacier classes costs extra. Objects in Intelligent-Tiering are assumed never to be read, which is the best case.
 - **No new uploads.** Only objects already in the inventory are simulated.
+- **Intelligent-Tiering without its fields.** With an access tier but no reference date, objects are assumed to have just entered their tier. With neither, they are treated as unread since they were last modified. The report warns in both cases.
 - **Unknown entry dates.** For objects already in IA or Glacier, the minimum duration is counted from the last-modified date, so early charges may be understated. The report warns about this.
 - **One bucket.** AWS applies volume price steps to a whole account.
 - CSV inventories only, not ORC or Parquet. S3 Express One Zone and Outposts objects are counted and left out.
@@ -100,7 +101,7 @@ We looked for an existing tool in December 2026 and did not find one that replay
 
 ## Speed
 
-One million objects with two policies took 2.6 seconds and 143 MiB of memory on the development laptop; 1.5 million versions took 6.3 seconds and 317 MiB ([evidence](docs/evidence/million.txt)). Run `npm run bench` to repeat it.
+One million objects with two policies took up to 3.8 seconds and 145 MiB of memory on the development laptop; 1.5 million versions took 7.0 seconds and 267 MiB ([evidence](docs/evidence/million.txt)). Run `npm run bench` to repeat it.
 
 ## More
 

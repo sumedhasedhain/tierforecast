@@ -86,7 +86,7 @@ test('unmodelled classes are counted, Intelligent-Tiering and lock columns are u
     ),
   );
   assert.deepEqual(s.excluded.get('EXPRESS_ONEZONE'), { objects: 1, bytes: 7 });
-  assert.equal(rows[0]!.intFixedTier, 'INT_ARCHIVE');
+  assert.equal(rows[0]!.intTier, 'INT_ARCHIVE');
   assert.equal(rows[0]!.lockedUntil, Infinity);
   assert.equal(rows[0]!.frozen, true);
   assert.deepEqual(rows[0]!.tags, { team: 'web', x: 'a&b' });
@@ -114,7 +114,7 @@ test('manifests resolve only file names beside them', () => {
   assert.throws(() => openInventory([join(dir, 'none.csv')], undefined), /--schema/);
 });
 
-test('versions are grouped newest first from any order, and temporary files are removed', async () => {
+test('versions are grouped newest first from any order, and temporary files are removed', async (t) => {
   const row = (key: string, latest: boolean, marker: boolean, date: string): string =>
     `"b","${key}","v","${latest}","${marker}","${marker ? '' : 9}","${date}T00:00:00Z","${marker ? '' : 'STANDARD'}"`;
   // A temporary folder of its own, so that other test processes cannot disturb the count.
@@ -128,6 +128,14 @@ test('versions are grouped newest first from any order, and temporary files are 
     ].join('\n'),
     VERSION_SCHEMA,
   );
+  const { TEMP, TMPDIR } = process.env;
+  t.after(() => {
+    // Assigning undefined would store the text "undefined".
+    if (TEMP === undefined) delete process.env['TEMP'];
+    else process.env['TEMP'] = TEMP;
+    if (TMPDIR === undefined) delete process.env['TMPDIR'];
+    else process.env['TMPDIR'] = TMPDIR;
+  });
   process.env['TEMP'] = process.env['TMPDIR'] = tmp;
   const groups = await all(readVersions(inv, stats()));
   const a = groups.find((g) => g[0]!.key === 'a')!;
@@ -139,4 +147,40 @@ test('versions are grouped newest first from any order, and temporary files are 
   assert.equal(a[1]!.lockedUntil, -Infinity);
   assert.equal(groups.length, 2);
   assert.deepEqual(readdirSync(tmp), []);
+});
+
+test('an active event hold blocks deletion like a legal hold', async () => {
+  const schema = `${SCHEMA}, ObjectLockRetainUntilDate, ObjectLockEventHoldStatus`;
+  const row = (hold: string): string => `"b","a","7","${T}","STANDARD","${T}","${hold}"`;
+  const rows = await read([row('ON'), row('OFF'), row('')].join('\n'), schema);
+  assert.deepEqual(
+    rows.map((r) => r.lockedUntil),
+    [Infinity, Date.parse(T), Date.parse(T)],
+  );
+});
+
+test('an unknown access tier is an error, not a guess', async () => {
+  const text = `"b","a","7","${T}","INTELLIGENT_TIERING","LUKEWARM"`;
+  await assert.rejects(
+    read(text, `${SCHEMA}, IntelligentTieringAccessTier`),
+    /access tier "LUKEWARM"/,
+  );
+});
+
+test('an unusable manifest timestamp is a clear error', () => {
+  const dir = tempDir();
+  const manifest = join(dir, 'manifest.json');
+  writeFileSync(join(dir, 'a.csv'), '');
+  for (const creationTimestamp of ['9999999999999999', 'soon', -5, '253402300800000']) {
+    writeFileSync(
+      manifest,
+      JSON.stringify({
+        fileFormat: 'CSV',
+        fileSchema: SCHEMA,
+        creationTimestamp,
+        files: [{ key: 'a.csv' }],
+      }),
+    );
+    assert.throws(() => openInventory([manifest], undefined), /creationTimestamp/);
+  }
 });

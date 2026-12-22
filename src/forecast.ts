@@ -12,7 +12,15 @@ import {
 } from './billing.ts';
 import { readObjects, readVersions, type Inventory, type ReadStats } from './inventory.ts';
 import { simulateKey, type Window } from './lifecycle.ts';
-import { CLASSES, DAY_MS, KIB, UserError, type S3Object } from './model.ts';
+import {
+  CLASSES,
+  DAY_MS,
+  KIB,
+  LONGEST_MIN_DAYS,
+  placeInTier,
+  UserError,
+  type S3Object,
+} from './model.ts';
 import {
   actsOnNoncurrent,
   usesTags,
@@ -131,6 +139,11 @@ interface Group {
 
 export async function forecast(opt: Options): Promise<Report> {
   const { baseline, policies, prices } = opt;
+  const last = Date.parse('9999-12-31T00:00:00Z') / DAY_MS;
+  if (!(opt.start >= 0 && opt.start + opt.days + LONGEST_MIN_DAYS <= last))
+    throw new UserError(
+      'The simulated period must lie between 1970 and 9999. Pass a realistic --start date.',
+    );
   const cal = new Calendar(opt.start, opt.days);
   const window: Window = {
     start: opt.start,
@@ -163,6 +176,9 @@ export async function forecast(opt: Options): Promise<Report> {
   let locked = 0;
   let frozen = 0;
   let orphans = 0;
+  // The access tier is as old as the report; idle days go on until the policy starts.
+  const reported = Math.min(opt.start, Math.ceil((opt.inventory.created ?? Infinity) / DAY_MS));
+  const tiers = { known: 0, 'position assumed': 0, 'date overruled': 0, 'tier unknown': 0 };
 
   const process = (versions: S3Object[]): void => {
     const name = prefixOf(versions[0]!.key, opt.prefixDepth);
@@ -176,6 +192,7 @@ export async function forecast(opt: Options): Promise<Report> {
     for (const v of versions) {
       if (v.modified > newest) newest = v.modified;
       if (v.isDeleteMarker) continue;
+      tiers[placeInTier(v, reported)]++;
       objects++;
       bytes += v.size;
       group.objects++;
@@ -233,6 +250,18 @@ export async function forecast(opt: Options): Promise<Report> {
     warnings.push(
       `${alreadyTiered} objects are already outside S3 Standard. The inventory does not say when they moved, so their minimum storage duration is counted from their last-modified date and early charges may be understated.`,
     );
+  if (tiers['position assumed'])
+    warnings.push(
+      `${tiers['position assumed']} Intelligent-Tiering objects have an access tier but no reference date, so how soon they step down is unknown. See the assumptions, or add the IntelligentTieringReferenceDate field to the inventory.`,
+    );
+  if (tiers['tier unknown'])
+    warnings.push(
+      `${tiers['tier unknown']} Intelligent-Tiering objects have no access tier in the inventory. They were treated as unread since their last-modified date; if they are read, the baseline is too low. Add the IntelligentTieringAccessTier and IntelligentTieringReferenceDate fields.`,
+    );
+  if (tiers['date overruled'])
+    warnings.push(
+      `${tiers['date overruled']} Intelligent-Tiering objects have a reference date that does not fit their access tier. The tier was used.`,
+    );
   if (Math.floor(newest / DAY_MS) > opt.start)
     warnings.push(
       'Some objects are newer than the start date; they are billed from the start date.',
@@ -259,6 +288,10 @@ export async function forecast(opt: Options): Promise<Report> {
     'Every lifecycle action takes effect, and changes the bill, at midnight UTC on the day it becomes eligible.',
     'Volume price tiers are applied to this inventory alone. AWS adds up the whole account.',
   ];
+  if (tiers['position assumed'])
+    assumptions.push(
+      'Intelligent-Tiering objects with a tier but no reference date are assumed to have just entered that tier. This gives the highest baseline cost, and so the largest saving from moving them: up to 30 days at the Frequent Access rate, or 60 at the Infrequent Access rate, may already have passed.',
+    );
   if (
     ledgers.some((l) => l.monitored.some((n) => n !== 0)) ||
     scenarios.some((p) =>
@@ -268,7 +301,7 @@ export async function forecast(opt: Options): Promise<Report> {
     )
   )
     assumptions.push(
-      'Objects in Intelligent-Tiering are assumed never to be read, so they reach the cheaper tiers after 30 and 90 days. This is the best case.',
+      'Objects in Intelligent-Tiering are assumed never to be read after the start date, so they reach the cheaper tiers after 30 and 90 days. This is the best case.',
     );
 
   const results = policies.map((policy, i) => {

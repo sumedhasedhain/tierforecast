@@ -222,3 +222,11 @@ test('archive access tiers can only move further down', () => {
     1,
   );
 });
+
+test('One Zone-IA is reachable through idle day 89, not from day 90', () => {
+  const o = object({ cls: 'INTELLIGENT_TIERING' });
+  const w = window('2026-01-01');
+  const p = (n: number): Policy => policy(rule('a', {}, to(n, 'ONEZONE_IA')));
+  assert.deepEqual(one(o, p(89), w), ['2026-03-31 ONEZONE_IA']);
+  assert.deepEqual(one(o, p(90), w), []);
+});

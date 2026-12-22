@@ -185,3 +185,24 @@ test('a one-day window and a policy without effect still give a report', async (
   );
   assert.match(renderText(r), /Changes nothing/);
 });
+
+test('differences too small to print are not called savings', async () => {
+  const archive = (StorageClass: string): object => ({
+    Rules: [{ Status: 'Enabled', Filter: {}, Transitions: [{ Days: 0, StorageClass }] }],
+  });
+  const r = await run(tempDir(), csv(repeat(1, 200 * KIB, JAN1)), [
+    archive('GLACIER'),
+    archive('STANDARD_IA'),
+  ]);
+  for (const out of [renderText(r), renderHtml(r)]) {
+    assert.match(out, /Differs by less than \$0\.0001 over 365 days/);
+    assert.doesNotMatch(out, /\$0\.0000(?!\d)/);
+  }
+});
+
+test('the window must stay within calendar years 1970 to 9999', async () => {
+  const text = csv(repeat(1, 5, JAN1));
+  await assert.rejects(run(tempDir(), text, [deep(0)], { start: 2932896 }), /--start/);
+  await assert.rejects(run(tempDir(), text, [deep(0)], { start: -1 }), /--start/);
+  await assert.rejects(run(tempDir(), text, [deep(0)], { start: 1e9 }), /--start/);
+});

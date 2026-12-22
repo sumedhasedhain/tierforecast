@@ -48,7 +48,7 @@ All pages were read on 2026-12-22. UG is the [Amazon S3 User Guide](https://docs
 - **Size filters** exclude the values given (Filters).
 - **One rule may not leave a class before its minimum duration.** S3 rejects it, and so does tierforecast (Transition). Two rules may do it, and so may a single valid rule on objects that already exist: an object aged 100 days enters GLACIER_IR on the first day of a 30/120-day rule and leaves 20 days later. The second case follows from the rules above; AWS does not spell it out.
 - **Versioned buckets.** Expiration adds a delete marker and the object becomes noncurrent, still billed. Noncurrent actions need both `NoncurrentDays` and `NewerNoncurrentVersions` to be met (Elements).
-- **Skipped objects.** Nothing happens while replication is PENDING or FAILED (Expire). Locked versions are not deleted, but do transition (Lock).
+- **Skipped objects.** Nothing happens while replication is PENDING or FAILED (Expire). Locked versions are not deleted (Lock).
 
 ## Choices where AWS is silent or inconsistent
 
@@ -57,6 +57,9 @@ All pages were read on 2026-12-22. UG is the [Amazon S3 User Guide](https://docs
 - **Exact midnight** is not rounded up another day.
 - **Early departure from an archive class** includes its 32 KB at the class rate, not the 8 KB at the Standard rate.
 - **KB means 1,024 bytes.** The FAQ rounds 32 KB to 0.000032 GB, a difference of about 5% on the overhead alone.
+- **Object Lock and noncurrent versions.** The expiring page says S3 "doesn't take any action on noncurrent versions of objects that have the S3 Object Lock configuration applied". The Object Lock page says lifecycle configurations "continue to function normally on protected objects" and speaks of "S3 Lifecycle transitions between storage classes". The model follows the second: locked versions transition, and are deleted only after the lock ends.
+- **Event holds.** While an event hold is on, the retain-until date "is dynamic, based on the report generation time" (Inventory). The date it will end is unknown, so the version is never deleted, as with a legal hold. AWS documents the field but not its CSV column name; `ObjectLockEventHoldStatus` is inferred from the names of its neighbours.
+- **Intelligent-Tiering position.** The reported access tier is taken as a fact on the day of the report. `IntelligentTieringReferenceDate` sets how many idle days have passed. AWS calls it best-effort, and says a `SELECT` renews it without moving the object up, so when it does not fit the tier, the nearest idle day that does fit is used. Without the date, the object is assumed to have just entered its tier, which gives the highest baseline cost. Without either field, idle days count from last-modified. The report warns in all three cases.
 - **Versioning-suspended buckets** are treated as versioning-enabled. Null-version replacement is not modelled.
 - **REDUCED_REDUNDANCY** is not on the supported transitions list, so it only expires.
 - **Delete markers** cost nothing here and count as versions. Their own small storage is ignored.

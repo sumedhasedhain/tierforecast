@@ -25,4 +25,10 @@ The expected values in `test/worked-examples.test.ts` come from [worked-examples
 
 **G. 1 GiB to Glacier Instant Retrieval on day 0 and Deep Archive on day 40, by two rules.** The unused 50 of 90 days, 10 February to 31 March, cost 0.004 × (19/28 + 31/31) = 0.006714.
 
-`test/properties.test.ts` adds a second check: a naive simulator, written separately, walks every object through every day. It must agree with the engine to 0.000000001 USD on 60 random inventories and policies, with every byte in exactly one class or deleted.
+**H. 1,000 objects of 1 GiB already in Intelligent-Tiering, 90 days, the inventory reporting the tier but no reference date.** Each has just entered its tier. Frequent: 30 days at 0.023, then 60 at 0.0125, 47.668790. Infrequent: 60 days at 0.0125, then 30 at 0.004, 29.281694. Archive Instant: 90 days at 0.004, 12.007500. Each total includes 0.0075 for monitoring.
+
+**I. 1 GiB in each class from day 0, deleted on day 10.** The rest of the minimum, counted from 11 January, costs 0.008065 in Standard-IA, 0.006452 in One Zone-IA, 0.010710 in Glacier Instant Retrieval, 0.009639 in Glacier Flexible Retrieval and 0.005588 in Deep Archive. This checks all five minimum durations.
+
+**J. 1 GiB in the Intelligent-Tiering archive tiers for January.** Billed with the 40 KB overhead and monitoring.
+
+`test/properties.test.ts` adds a second check: a naive simulator walks every object through every day. It is a different algorithm by the same author, with its own copy of the AWS prices, minimum durations and month lengths, and takes none of them from `src`. It covers day-based transitions and expiration of current objects, not versions, tags or Intelligent-Tiering. It must agree with the engine to 0.000000001 USD on 60 random inventories and policies, with every byte in exactly one class or deleted.

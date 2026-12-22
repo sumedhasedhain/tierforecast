@@ -76,13 +76,20 @@ function frame({ r, label, yTicks, yText, body, tips }: Frame): string {
 </div>`;
 }
 
+/** Roles are written out because the phone layout changes `display`, which can drop them. */
 const table = (caption: string, head: string[], rows: string[][], cls = ''): string =>
-  `<div class="scroll" tabindex="0" role="region" aria-label="${esc(caption)}"><table class="${cls}"><caption>${esc(caption)}</caption><thead><tr>${head
-    .map((h) => `<th scope="col">${esc(h)}</th>`)
-    .join('')}</tr></thead><tbody>${rows
+  `<div class="scroll" tabindex="0" role="region" aria-label="${esc(caption)}"><table role="table" class="${cls}"><caption>${esc(caption)}</caption><thead role="rowgroup"><tr role="row">${head
+    .map((h) => `<th role="columnheader" scope="col">${esc(h)}</th>`)
+    .join('')}</tr></thead><tbody role="rowgroup">${rows
     .map(
       (row) =>
-        `<tr>${row.map((c, i) => (i ? `<td>${c}</td>` : `<th scope="row">${c}</th>`)).join('')}</tr>`,
+        `<tr role="row">${row
+          .map((c, i) =>
+            i
+              ? `<td role="cell" data-label="${esc(head[i]!)}">${c}</td>`
+              : `<th role="rowheader" scope="row">${c}</th>`,
+          )
+          .join('')}</tr>`,
     )
     .join('')}</tbody></table></div>`;
 
@@ -261,6 +268,10 @@ ${LAYERS.map(({ css }) => `.layer.${css}{fill:var(--${css})}.swatch.${css}{backg
 .legend{list-style:none;display:flex;flex-wrap:wrap;gap:4px 18px;padding:0;margin:0 0 8px;font-size:.9rem}.legend span{display:inline-block;margin-right:7px;vertical-align:middle}.key{width:18px;height:3px}.swatch{width:12px;height:12px;border-radius:2px}
 summary{cursor:pointer;color:var(--soft);padding:6px 0}:focus-visible{outline:3px solid var(--s1);outline-offset:2px}
 footer{color:var(--soft);font-size:.9rem;overflow-wrap:anywhere}footer h2{color:var(--ink);font-size:1rem}
+@media(max-width:900px){table,caption,tbody,tr,tbody th,td{display:block}thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+tbody tr{border-bottom:1px solid var(--axis);padding:8px 0}tbody th{border:0;padding:2px 0;white-space:normal;overflow-wrap:anywhere;font-weight:650}
+td{display:flex;justify-content:space-between;gap:16px;border:0;padding:2px 0;white-space:normal;overflow-wrap:anywhere}td::before{content:attr(data-label);color:var(--soft);text-align:left;white-space:nowrap}td:empty{display:none}
+.bar{flex:1;max-width:240px;align-self:center}}
 @media(max-width:600px){main{padding:16px 12px 40px}section{padding:16px 14px}.plot{margin-left:52px;height:220px}.xs span:nth-child(even){display:none}.verdict{font-size:1.25rem}}
 @media print{body{background:#fff}section{break-inside:avoid-page}}
 @media(forced-colors:active){.bar::before,.swatch,.key,.layer,.line{forced-color-adjust:none}}`;

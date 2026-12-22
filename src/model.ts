@@ -138,10 +138,45 @@ export interface S3Object {
   frozen: boolean;
   /** Object Lock: earliest time a version may be permanently deleted (Infinity = legal hold). */
   lockedUntil: number;
-  /** Intelligent-Tiering: reference date in epoch ms, and archive tier when already in one. */
+  /** Intelligent-Tiering access tier as the inventory reports it. */
+  intTier?: IntTier;
+  /** Day from which idle days are counted, epoch ms. */
   intReference?: number;
+  /** Set when the object sits in one of the two archive access tiers, which it never leaves idle. */
   intFixedTier?: IntTier;
   tags?: Record<string, string>;
+}
+
+const IDLE_RANGE: Partial<Record<IntTier, [number, number]>> = {
+  INT_FREQUENT: [0, 29],
+  INT_INFREQUENT: [30, 89],
+  INT_ARCHIVE_INSTANT: [90, Infinity],
+};
+
+/**
+ * Make the idle-day count agree with the reported access tier on day `asOf` (days since the
+ * epoch). The tier is a fact; the reference date is optional and best-effort, so it only sets
+ * the position within the tier. Without it the object is taken to have just entered the tier.
+ */
+export function placeInTier(
+  o: S3Object,
+  asOf: number,
+): 'known' | 'position assumed' | 'date overruled' | 'tier unknown' {
+  if (o.cls !== 'INTELLIGENT_TIERING' || o.size < SMALL_OBJECT) return 'known';
+  if (!o.intTier) return o.intReference === undefined ? 'tier unknown' : 'known';
+  const range = IDLE_RANGE[o.intTier];
+  if (!range) {
+    o.intFixedTier = o.intTier;
+    return 'known';
+  }
+  const given = o.intReference;
+  const idle = given === undefined ? range[0] : asOf - Math.floor(given / DAY_MS);
+  const placed = Math.min(Math.max(idle, range[0]), range[1]);
+  if (given !== undefined && placed === idle) return 'known';
+  o.intReference = (asOf - placed) * DAY_MS;
+  if (given !== undefined) return 'date overruled';
+  // The last tier has no next step, so the position makes no difference there.
+  return o.intTier === 'INT_ARCHIVE_INSTANT' ? 'known' : 'position assumed';
 }
 
 /** An error the user can act on; printed without a stack trace. */

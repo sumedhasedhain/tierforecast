@@ -27,4 +27,6 @@ prices.json ─────────────> prices.ts ─────�
 
 **Size threshold.** For each size band the policy is billed with and without its transitions. The best cut-off is the one with the lowest total. A test applies the suggested filter and gets the promised saving.
 
-**No runtime dependencies**, and an HTML report without scripts, protected by its own content security policy. Bucket content is escaped, and control characters are replaced in terminal output.
+**No runtime dependencies**, and an HTML report without scripts, protected by its own content security policy. Bucket content is escaped in HTML. Control characters are replaced in terminal output, including error messages, and written as escapes in JSON.
+
+**Inputs are never overwritten.** Report paths are compared with every file that is read, by file identity where the file exists and by real folder and name where it does not.

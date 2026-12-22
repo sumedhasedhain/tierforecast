@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-import { writeFileSync } from 'node:fs';
-import { basename } from 'node:path';
+import { realpathSync, statSync, writeFileSync } from 'node:fs';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { forecast, VERSION } from './forecast.ts';
+import { clean, safeJson } from './format.ts';
 import { generate } from './generate.ts';
 import { defaultStartDay, openInventory } from './inventory.ts';
 import { DAY_MS, UserError } from './model.ts';
@@ -50,6 +51,33 @@ function wholeNumber(v: string, flag: string, min: number, max: number): number 
   return n;
 }
 
+/** Equal for two paths that lead to one file, through any spelling, link or letter case. */
+function identity(path: string): string {
+  try {
+    const s = statSync(path, { bigint: true });
+    if (s.ino) return `${s.dev}:${s.ino}`;
+  } catch {
+    // Not there yet: compare its real folder and name instead.
+  }
+  let dir = dirname(resolve(path));
+  try {
+    dir = realpathSync.native(dir);
+  } catch {
+    // The folder is missing too; writing will fail with a clear message.
+  }
+  const full = join(dir, basename(path));
+  return process.platform === 'linux' ? full : full.toLowerCase();
+}
+
+function refuseOverwrite(outputs: string[], inputs: string[]): void {
+  const taken = new Set(inputs.map(identity));
+  for (const out of outputs)
+    if (taken.has(identity(out)))
+      throw new UserError(`${out} is an input file; write the report somewhere else.`);
+  if (new Set(outputs.map(identity)).size < outputs.length)
+    throw new UserError('--html and --json name the same file; use two names.');
+}
+
 function write(path: string, text: string): void {
   try {
     writeFileSync(path, text);
@@ -81,13 +109,14 @@ async function runForecast(args: string[]): Promise<void> {
   const tags = v['assume-tags'];
   if (tags !== undefined && tags !== 'all' && tags !== 'none')
     throw new UserError('--assume-tags must be all or none.');
-  const inputs = [...v.inventory, ...v.policy, v.baseline, v.prices];
-  for (const out of [v.html, v.json])
-    if (out !== undefined && inputs.includes(out))
-      throw new UserError(`${out} is an input file; write the report somewhere else.`);
+  const inputs = [...v.inventory, ...v.policy, v.prices, ...(v.baseline ? [v.baseline] : [])];
+  const outputs = [v.html, v.json].filter((p): p is string => p !== undefined && p !== '-');
+  refuseOverwrite(outputs, inputs);
 
   const now = Date.now();
   const inventory = openInventory(v.inventory, v.schema);
+  inputs.push(...inventory.files);
+  refuseOverwrite(outputs, inputs);
   const names = new Map<string, number>();
   const unique = (path: string): string => {
     const name = basename(path).replace(/\.json$/i, '');
@@ -108,7 +137,9 @@ async function runForecast(args: string[]): Promise<void> {
     now,
   });
   if (v.html !== undefined) write(v.html, renderHtml(report));
-  const json = JSON.stringify(report, null, 2) + '\n';
+  // Again, now that the first report exists and may be what the second name leads to.
+  refuseOverwrite(outputs, inputs);
+  const json = safeJson(report) + '\n';
   if (v.json === '-') process.stdout.write(json);
   else {
     if (v.json !== undefined) write(v.json, json);
@@ -136,7 +167,7 @@ async function runGenerate(args: string[]): Promise<void> {
     date: v.date ? parseDate(v.date, '--date') : today,
     versions: v.versions,
   });
-  process.stdout.write(`Wrote a synthetic inventory: ${manifest}\n`);
+  process.stdout.write(`Wrote a synthetic inventory: ${clean(manifest)}\n`);
 }
 
 async function main([command, ...rest]: string[]): Promise<void> {
@@ -153,6 +184,6 @@ try {
 } catch (e) {
   const badFlag = String((e as NodeJS.ErrnoException).code).startsWith('ERR_PARSE_ARGS');
   if (!(e instanceof UserError) && !badFlag) throw e;
-  process.stderr.write(`tierforecast: ${(e as Error).message}\n`);
+  process.stderr.write(`tierforecast: ${clean((e as Error).message.replace(/\s+/g, ' '))}\n`);
   process.exitCode = 1;
 }

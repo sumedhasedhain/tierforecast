@@ -126,3 +126,41 @@ test('price tables are checked before use', () => {
   // 51,200 x 0.023 + 460,800 x 0.022 + 88,000 x 0.021
   assert.equal(tieredCost(PRICES.storagePerGBMonth.STANDARD, 600_000).toFixed(2), '13163.20');
 });
+
+test('the included prices are the AWS list prices read on 2026-12-22', () => {
+  // Typed in from the AWS Price List files named in prices/us-east-1.json.
+  const standard = [0.023, 0.022, 0.021];
+  const expected = {
+    STANDARD: standard,
+    REDUCED_REDUNDANCY: [0.024, 0.0236, 0.0232, 0.0228, 0.0224, 0.022],
+    STANDARD_IA: [0.0125],
+    ONEZONE_IA: [0.01],
+    INT_FREQUENT: standard,
+    INT_INFREQUENT: [0.0125],
+    INT_ARCHIVE_INSTANT: [0.004],
+    INT_ARCHIVE: [0.0036],
+    INT_DEEP_ARCHIVE: [0.00099],
+    GLACIER_IR: [0.004],
+    GLACIER: [0.0036],
+    DEEP_ARCHIVE: [0.00099],
+  };
+  const prices = Object.entries(PRICES.storagePerGBMonth);
+  assert.deepEqual(
+    Object.fromEntries(prices.map(([m, t]) => [m, t.map((x) => x.price)])),
+    expected,
+  );
+  const steps = (m: 'STANDARD' | 'INT_FREQUENT' | 'REDUCED_REDUNDANCY'): (number | null)[] =>
+    PRICES.storagePerGBMonth[m].map((t) => t.upToGB);
+  assert.deepEqual(steps('STANDARD'), [51200, 512000, null]);
+  assert.deepEqual(steps('INT_FREQUENT'), [51200, 512000, null]);
+  assert.deepEqual(steps('REDUCED_REDUNDANCY'), [1024, 51200, 512000, 1024000, 5120000, null]);
+  assert.deepEqual(PRICES.transitionPer1000, {
+    STANDARD_IA: 0.01,
+    ONEZONE_IA: 0.01,
+    INTELLIGENT_TIERING: 0.01,
+    GLACIER_IR: 0.02,
+    GLACIER: 0.03,
+    DEEP_ARCHIVE: 0.05,
+  });
+  assert.equal(PRICES.monitoringPer1000ObjectMonths, 0.0025);
+});

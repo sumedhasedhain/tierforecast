@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Calendar } from '../src/billing.ts';
-import { csv, day, repeat, run, tempDir } from './helpers.ts';
+import { csv, day, repeat, run, SCHEMA, tempDir } from './helpers.ts';
 
 const JAN1 = '2026-01-01T00:00:00.000Z';
 const near = (actual: number, expected: number): void =>
@@ -89,4 +89,98 @@ test('G: leaving Glacier Instant Retrieval after 40 days owes the other 50', asy
   near(p.breakdown.storage, 0.015859696459);
   near(p.breakdown.minimumDuration, 0.006714285714);
   near(p.breakdown.transitions, 0.00007);
+});
+
+const tierRows = (tier: string, reference?: string): string =>
+  Array.from(
+    { length: 1000 },
+    (_, i) =>
+      `"b","a/${i}","${2 ** 30}","2024-01-01T00:00:00.000Z","INTELLIGENT_TIERING","${tier}"${reference === undefined ? '' : `,"${reference}"`}`,
+  ).join('\n');
+const TIER_SCHEMA = `${SCHEMA}, IntelligentTieringAccessTier`;
+const REF_SCHEMA = `${TIER_SCHEMA}, IntelligentTieringReferenceDate`;
+const move = (StorageClass: string): object => rules({ Transitions: [{ Days: 30, StorageClass }] });
+
+test('H: objects already in Intelligent-Tiering start in the tier the inventory reports', async () => {
+  const expected = {
+    FREQUENT: { baseline: 47.668790322581, oneZone: 1000 },
+    INFREQUENT: { baseline: 29.281693548387, oneZone: 1000 },
+    ARCHIVE_INSTANT_ACCESS: { baseline: 12.0075, oneZone: 0 },
+  };
+  for (const [tier, want] of Object.entries(expected)) {
+    const r = await run(tempDir(), tierRows(tier), [move('ONEZONE_IA'), move('GLACIER_IR')], {
+      days: 90,
+      schema: TIER_SCHEMA,
+    });
+    assert.ok(Math.abs(r.baseline.total - want.baseline) < 1e-8, `${tier}: ${r.baseline.total}`);
+    assert.equal(r.policies[0]!.objectsTransitioned, want.oneZone, tier);
+    // In the last tier the position does not matter, so there is nothing to warn about.
+    const unsure = tier !== 'ARCHIVE_INSTANT_ACCESS';
+    assert.equal(/1000 .*IntelligentTieringReferenceDate/.test(r.warnings.join()), unsure);
+    assert.equal(/just entered/.test(r.assumptions.join()), unsure);
+  }
+});
+
+test('H: a reference date sets the position in the tier, but never contradicts the tier', async () => {
+  const baseline = async (tier: string, reference: string, opt = {}): Promise<number> =>
+    (
+      await run(tempDir(), tierRows(tier, reference), [move('GLACIER')], {
+        days: 90,
+        schema: REF_SCHEMA,
+        ...opt,
+      })
+    ).baseline.total;
+  const same = async (a: Promise<number>, b: number): Promise<void> => {
+    const got = await a;
+    assert.ok(Math.abs(got - b) < 1e-8, `${got} is not ${b}`);
+  };
+  await same(baseline('FREQUENT', JAN1), 47.668790322581);
+  // Twenty idle days already passed: ten more at the Frequent rate, then sixty, then twenty.
+  const day20 =
+    1000 * (0.023 * (10 / 31) + 0.0125 * (21 / 31 + 1 + 11 / 31) + 0.004 * (20 / 31)) + 0.0075;
+  await same(baseline('FREQUENT', '2025-12-12T00:00:00Z'), day20);
+  // SELECT renews the reference date without moving the object back up: the tier wins.
+  await same(baseline('ARCHIVE_INSTANT_ACCESS', '2025-12-31T00:00:00Z'), 12.0075);
+  // The same for Infrequent: one more day there, then Archive Instant Access.
+  const lateInfrequent = 1000 * (0.0125 / 31 + 0.004 * (30 / 31 + 2)) + 0.0075;
+  await same(baseline('INFREQUENT', '2025-01-01T00:00:00Z'), lateInfrequent);
+  // Idle for a year yet still reported Frequent: it leaves that tier at the next step.
+  const late = 1000 * (0.023 / 31 + 0.0125 * (30 / 31 + 1 + 2 / 31) + 0.004 * (29 / 31)) + 0.0075;
+  await same(baseline('FREQUENT', '2025-01-01T00:00:00Z'), late);
+});
+
+test('H: without tier or reference date the report says which fields to add', async () => {
+  const r = await run(tempDir(), csv(repeat(2, 2 ** 30, JAN1, 'INTELLIGENT_TIERING')), [
+    move('GLACIER'),
+  ]);
+  assert.match(
+    r.warnings.join(),
+    /2 .*IntelligentTieringAccessTier.*IntelligentTieringReferenceDate/,
+  );
+});
+
+test('I: every minimum duration, by the charge for leaving ten days in', async () => {
+  const owed = {
+    STANDARD_IA: 0.008064516129,
+    ONEZONE_IA: 0.006451612903,
+    GLACIER_IR: 0.010709677419,
+    GLACIER: 0.009639003827,
+    DEEP_ARCHIVE: 0.005587815683,
+  };
+  for (const [StorageClass, usd] of Object.entries(owed)) {
+    const r = await run(tempDir(), csv(repeat(1, 2 ** 30, JAN1)), [
+      rules({ Transitions: [{ Days: 0, StorageClass }] }, { Expiration: { Days: 10 } }),
+    ]);
+    near(r.policies[0]!.breakdown.minimumDuration, usd);
+  }
+});
+
+test('J: the archive access tiers carry 40 KB of overhead and are monitored', async () => {
+  const cost = async (tier: string): Promise<number> => {
+    const row = tierRows(tier).split('\n')[0]!;
+    return (await run(tempDir(), row, [move('DEEP_ARCHIVE')], { days: 31, schema: TIER_SCHEMA }))
+      .baseline.total;
+  };
+  near(await cost('ARCHIVE'), 0.003602785339);
+  near(await cost('DEEP_ARCHIVE'), 0.000992705688);
 });

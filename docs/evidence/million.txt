@@ -1,8 +1,9 @@
+Three runs with one million objects (slowest shown; the others took 3.8 s and 2.7 s):
 tierforecast 0.1.0: 1,000,000 objects, 8.0 TiB, bucket synthetic-example-bucket
-Time: 2.6 s for two policies
-Peak memory: 143 MiB
+Time: 3.8 s for two policies
+Peak memory: 145 MiB
 
 With noncurrent versions:
 tierforecast 0.1.0: 1,537,775 objects, 12.3 TiB, bucket synthetic-example-bucket
-Time: 6.3 s for two policies
-Peak memory: 317 MiB
+Time: 7.0 s for two policies
+Peak memory: 267 MiB

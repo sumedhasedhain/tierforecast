@@ -2,9 +2,31 @@
 // event-driven engine on random inventories and policies. It also checks byte conservation.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { assertConserved, Calendar } from '../src/billing.ts';
-import { MIN_DAYS, type StorageClass, type TargetClass } from '../src/model.ts';
-import { csv, day, PRICES, run, tempDir, type Row } from './helpers.ts';
+import { assertConserved } from '../src/billing.ts';
+import type { StorageClass, TargetClass } from '../src/model.ts';
+import { csv, day, run, tempDir, type Row } from './helpers.ts';
+
+// Typed in from the AWS pages in docs/s3-billing-rules.md, not taken from src or prices/.
+type Tiered = Exclude<StorageClass, 'INTELLIGENT_TIERING' | 'REDUCED_REDUNDANCY'>;
+const AWS: Record<Tiered, { perGB: number; perRequest: number; minimumDays: number }> = {
+  STANDARD: { perGB: 0.023, perRequest: 0, minimumDays: 0 },
+  STANDARD_IA: { perGB: 0.0125, perRequest: 0.00001, minimumDays: 30 },
+  ONEZONE_IA: { perGB: 0.01, perRequest: 0.00001, minimumDays: 30 },
+  GLACIER_IR: { perGB: 0.004, perRequest: 0.00002, minimumDays: 90 },
+  GLACIER: { perGB: 0.0036, perRequest: 0.00003, minimumDays: 90 },
+  DEEP_ARCHIVE: { perGB: 0.00099, perRequest: 0.00005, minimumDays: 180 },
+};
+/** One day as a fraction of its calendar month. */
+function oneDay(epochDay: number): number {
+  const month = new Date(epochDay * 86400000).toISOString().slice(0, 7);
+  let length = 31;
+  while (
+    Number.isNaN(Date.parse(`${month}-${length}`)) ||
+    !new Date(`${month}-${length}`).toISOString().startsWith(month)
+  )
+    length--;
+  return 1 / length;
+}
 
 function lcg(seed: number): (n: number) => number {
   let s = seed;
@@ -38,13 +60,12 @@ interface SimpleRule {
 }
 
 function naive(rows: Row[], rules: SimpleRule[], start: number, days: number): number {
-  const cal = new Calendar(start, days);
   const GB = 2 ** 30;
   let usd = 0;
   for (const r of rows) {
-    let cls = r.cls as Exclude<StorageClass, 'INTELLIGENT_TIERING'>;
+    let cls = r.cls as Tiered;
     let entered = Math.floor(Date.parse(r.modified) / 86400000) - start;
-    const rate = (): number => PRICES.storagePerGBMonth[cls][0]!.price;
+    const rate = (): number => AWS[cls].perGB;
     const bytes = (): number =>
       PADDED.includes(cls)
         ? Math.max(r.size, 131072)
@@ -52,8 +73,8 @@ function naive(rows: Row[], rules: SimpleRule[], start: number, days: number): n
           ? r.size + 32768
           : r.size;
     const depart = (d: number): void => {
-      for (let k = d; k < entered + MIN_DAYS[cls]; k++)
-        usd += (bytes() / GB) * rate() * cal.between(k, k + 1);
+      for (let k = d; k < entered + AWS[cls].minimumDays; k++)
+        usd += (bytes() / GB) * rate() * oneDay(start + k);
     };
     for (let d = 0; d < days; d++) {
       const midnight = (start + d) * 86400000;
@@ -77,9 +98,9 @@ function naive(rows: Row[], rules: SimpleRule[], start: number, days: number): n
         depart(d);
         cls = legal[0] as typeof cls;
         entered = d;
-        usd += PRICES.transitionPer1000[cls as TargetClass] / 1000;
+        usd += AWS[cls].perRequest;
       }
-      const month = cal.between(d, d + 1);
+      const month = oneDay(start + d);
       usd += (bytes() / GB) * rate() * month;
       if (cls === 'GLACIER' || cls === 'DEEP_ARCHIVE') usd += (8192 / GB) * 0.023 * month;
     }
