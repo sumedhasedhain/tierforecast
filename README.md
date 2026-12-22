@@ -101,7 +101,7 @@ We looked for an existing tool in December 2026 and did not find one that replay
 
 ## Speed
 
-One million objects with two policies took up to 3.8 seconds and 145 MiB of memory on the development laptop; 1.5 million versions took 7.0 seconds and 267 MiB ([evidence](docs/evidence/million.txt)). Run `npm run bench` to repeat it.
+One million objects with two policies took up to 3.8 seconds and 145 MiB of memory on the development machine; 1.5 million versions took 7.0 seconds and 267 MiB ([evidence](docs/evidence/million.txt)). Run `npm run bench` to repeat it.
 
 ## More
 

@@ -76,7 +76,11 @@ function frame({ r, label, yTicks, yText, body, tips }: Frame): string {
 </div>`;
 }
 
-/** Roles are written out because the phone layout changes `display`, which can drop them. */
+/**
+ * Tables stack when their box is narrower than 88 digits of the font in use (`ch`), so a wider
+ * font stacks sooner. Roles are written out because the stacked layout changes `display`, which
+ * can drop them.
+ */
 const table = (caption: string, head: string[], rows: string[][], cls = ''): string =>
   `<div class="scroll" tabindex="0" role="region" aria-label="${esc(caption)}"><table role="table" class="${cls}"><caption>${esc(caption)}</caption><thead role="rowgroup"><tr role="row">${head
     .map((h) => `<th role="columnheader" scope="col">${esc(h)}</th>`)
@@ -252,8 +256,8 @@ section{background:var(--card);border-top:3px solid var(--d4);padding:20px;margi
 .verdict{font-size:1.5rem;font-weight:650;margin:0 0 12px}
 dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 24px;margin:0 0 16px}dt{color:var(--soft);font-size:.85rem}dd{margin:0}
 .advice,.warn{background:var(--note);border-left:4px solid var(--noteline);padding:10px 14px;margin:0 0 12px;overflow-wrap:anywhere}.warn ul{margin:4px 0;padding-left:20px}
-.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.92rem;font-variant-numeric:tabular-nums}caption{text-align:left;color:var(--soft);font-size:.85rem;padding:0 0 6px}
-th,td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th:first-child{text-align:left;padding-left:0}thead th{color:var(--soft);font-weight:600}tbody th{font-weight:500}
+.scroll{overflow-x:auto;container-type:inline-size}table{border-collapse:collapse;width:100%;font-size:.92rem;font-variant-numeric:tabular-nums}caption{text-align:left;color:var(--soft);font-size:.85rem;padding:0 0 6px}
+th,td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th:first-child{text-align:left;padding-left:0}thead th{color:var(--soft);font-weight:600;white-space:normal;vertical-align:bottom}tbody th{font-weight:500}
 code{font:.92em ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;display:inline-block;min-width:7.5em;max-width:32em}
 .prefixes td:last-child{min-width:140px}.prefixes th:last-child{text-align:center}.bar{display:block;position:relative;height:12px;background:linear-gradient(var(--axis),var(--axis)) 50%/1px 100% no-repeat}
 .bar::before{content:"";position:absolute;top:0;height:12px;width:max(4px,var(--w))}.bar.more::before{left:50%;background:var(--more);border-radius:0 4px 4px 0}.bar.less::before{right:50%;background:var(--less);border-radius:4px 0 0 4px}
@@ -268,7 +272,7 @@ ${LAYERS.map(({ css }) => `.layer.${css}{fill:var(--${css})}.swatch.${css}{backg
 .legend{list-style:none;display:flex;flex-wrap:wrap;gap:4px 18px;padding:0;margin:0 0 8px;font-size:.9rem}.legend span{display:inline-block;margin-right:7px;vertical-align:middle}.key{width:18px;height:3px}.swatch{width:12px;height:12px;border-radius:2px}
 summary{cursor:pointer;color:var(--soft);padding:6px 0}:focus-visible{outline:3px solid var(--s1);outline-offset:2px}
 footer{color:var(--soft);font-size:.9rem;overflow-wrap:anywhere}footer h2{color:var(--ink);font-size:1rem}
-@media(max-width:900px){table,caption,tbody,tr,tbody th,td{display:block}thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@container (max-width:88ch){table,caption,tbody,tr,tbody th,td{display:block}thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 tbody tr{border-bottom:1px solid var(--axis);padding:8px 0}tbody th{border:0;padding:2px 0;white-space:normal;overflow-wrap:anywhere;font-weight:650}
 td{display:flex;justify-content:space-between;gap:16px;border:0;padding:2px 0;white-space:normal;overflow-wrap:anywhere}td::before{content:attr(data-label);color:var(--soft);text-align:left;white-space:nowrap}td:empty{display:none}
 .bar{flex:1;max-width:240px;align-self:center}}
