@@ -1,0 +1,22 @@
+tierforecast 0.1.0: 100,000 objects, 812 GiB, bucket synthetic-example-bucket
+2026-12-01 to 2027-11-30 (365 days), us-east-1 list prices checked 2026-12-22
+
+                                Total  Difference  Storage  Transitions  Min. duration  Monitoring
+  No policy                   $224.08              $224.08        $0.00          $0.00       $0.00
+  thumbnails-to-deep-archive  $225.67      +$1.59  $223.97        $1.70          $0.00       $0.00
+
+thumbnails-to-deep-archive: Costs $1.59 more over 365 days
+  Break-even: not within 365 days; up to $1.69 behind on day 1
+  33,905 objects transitioned, 0 permanently deleted, 0 early-departure charges
+  Transition only objects of 215 KiB or more: "ObjectSizeGreaterThan": 220159 would be about $1.59 cheaper. Put it on transition rules only, so that expiration still covers small objects.
+  Prefixes that lose money (1 of 5):
+    Prefix       Objects     Size  Baseline  Policy  Difference
+    thumbnails/   33,905  740 MiB     $0.20   $1.79      +$1.59
+
+Assumptions
+  - Estimate at public list prices, before discounts, free tier and tax.
+  - Only objects in the inventory are simulated. New uploads, overwrites and deletions by users are not.
+  - Requests, retrievals, restores and data transfer are excluded, because an inventory does not show access. Reading data back from IA and Glacier classes costs extra.
+  - Every lifecycle action takes effect, and changes the bill, at midnight UTC on the day it becomes eligible.
+  - Volume price tiers are applied to this inventory alone. AWS adds up the whole account.
+  - Prices: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonS3/current/us-east-1/index.json (published 2026-12-14); https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonS3GlacierDeepArchive/current/us-east-1/index.json (published 2026-12-10)

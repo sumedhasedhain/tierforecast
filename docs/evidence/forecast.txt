@@ -1,0 +1,32 @@
+tierforecast 0.1.0: 100,000 objects, 812 GiB, bucket synthetic-example-bucket
+2026-12-01 to 2027-11-30 (365 days), us-east-1 list prices checked 2026-12-22
+
+                        Total  Difference  Storage  Transitions  Min. duration  Monitoring
+  No policy           $224.08              $224.08        $0.00          $0.00       $0.00
+  archive-everything   $18.61    -$205.47   $12.01        $5.44          $1.16       $0.00
+  size-aware           $16.02    -$208.06   $13.86        $0.99          $1.17       $0.00
+
+archive-everything: Saves $205.47 over 365 days
+  Break-even: day 9 (2026-12-09); up to $3.72 behind on day 1
+  100,000 objects transitioned, 0 permanently deleted, 16,321 early-departure charges
+  Transition only objects of 215 KiB or more: "ObjectSizeGreaterThan": 220159 would be about $2.39 cheaper. Put it on transition rules only, so that expiration still covers small objects.
+  Prefixes that lose money (2 of 5):
+    Prefix       Objects     Size  Baseline  Policy  Difference
+    thumbnails/   33,905  740 MiB     $0.20   $1.91      +$1.71
+    events/       29,907  4.7 GiB     $1.30   $1.82      +$0.52
+
+size-aware: Saves $208.06 over 365 days
+  Break-even: day 2 (2026-12-02); up to $0.26 behind on day 1
+  18,134 objects transitioned, 22,674 permanently deleted, 6,506 early-departure charges
+  No prefix loses money.
+
+Warnings
+  ! Expiration was simulated as permanent deletion. If the bucket has versioning, expired objects stay billable as noncurrent versions: use an all-versions inventory or --versioned.
+
+Assumptions
+  - Estimate at public list prices, before discounts, free tier and tax.
+  - Only objects in the inventory are simulated. New uploads, overwrites and deletions by users are not.
+  - Requests, retrievals, restores and data transfer are excluded, because an inventory does not show access. Reading data back from IA and Glacier classes costs extra.
+  - Every lifecycle action takes effect, and changes the bill, at midnight UTC on the day it becomes eligible.
+  - Volume price tiers are applied to this inventory alone. AWS adds up the whole account.
+  - Prices: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonS3/current/us-east-1/index.json (published 2026-12-14); https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonS3GlacierDeepArchive/current/us-east-1/index.json (published 2026-12-10)

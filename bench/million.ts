@@ -14,7 +14,17 @@ const node = (code: string[]): string => {
 };
 try {
   const versions = process.argv.includes('--versions') ? ['--versions'] : [];
-  node(['src/cli.ts', 'generate', '--out', dir, '--objects', objects, '--date', '2026-12-01', ...versions]);
+  node([
+    'src/cli.ts',
+    'generate',
+    '--out',
+    dir,
+    '--objects',
+    objects,
+    '--date',
+    '2026-12-01',
+    ...versions,
+  ]);
   const report = `process.on('exit',()=>process.stderr.write('\\nPeak memory: '+Math.round(process.resourceUsage().maxRSS/1024)+' MiB\\n'))`;
   const started = performance.now();
   const out = node([

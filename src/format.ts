@@ -9,7 +9,7 @@ export const clean = (s: string): string =>
 
 export function money(v: number, currency: string, signed = false): string {
   const abs = Math.abs(v);
-  const digits = abs > 0 && abs < 1 ? 4 : 2;
+  const digits = abs > 0 && abs < 0.01 ? 4 : 2;
   const text = new Intl.NumberFormat('en-US', {
     style: 'currency',
     currency,

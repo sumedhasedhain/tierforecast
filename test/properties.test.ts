@@ -14,7 +14,13 @@ function lcg(seed: number): (n: number) => number {
   };
 }
 
-const TARGETS: TargetClass[] = ['STANDARD_IA', 'ONEZONE_IA', 'GLACIER_IR', 'GLACIER', 'DEEP_ARCHIVE'];
+const TARGETS: TargetClass[] = [
+  'STANDARD_IA',
+  'ONEZONE_IA',
+  'GLACIER_IR',
+  'GLACIER',
+  'DEEP_ARCHIVE',
+];
 const DEPTH: Partial<Record<StorageClass, number>> = {
   STANDARD: 0,
   STANDARD_IA: 1,
@@ -120,7 +126,11 @@ test('matches a naive day-by-day simulator on 60 random cases', async () => {
     assert.ok(Math.abs(p.total - expected) < 1e-9, `seed ${seed}: ${p.total} vs ${expected}`);
     const total = rows.reduce((a, r) => a + r.size, 0);
     for (const s of p.bytesByClass)
-      assert.equal(Object.values(s.bytes).reduce((a, b) => a + b, 0), total, `seed ${seed}`);
+      assert.equal(
+        Object.values(s.bytes).reduce((a, b) => a + b, 0),
+        total,
+        `seed ${seed}`,
+      );
     const parts = Object.values(p.breakdown).reduce((a, b) => a + b, 0);
     assert.ok(Math.abs(parts - p.total) < 1e-9);
     const byPrefix = p.prefixes.reduce((a, x) => a + x.delta, p.volumeTierEffect);
@@ -130,7 +140,23 @@ test('matches a naive day-by-day simulator on 60 random cases', async () => {
 });
 
 test('the conservation check rejects a lost byte', () => {
-  assertConserved([[5, 3], [0, 2]], 5);
-  assert.throws(() => assertConserved([[5, 3], [0, 1]], 5), /4 bytes on day 1, expected 5/);
+  assertConserved(
+    [
+      [5, 3],
+      [0, 2],
+    ],
+    5,
+  );
+  assert.throws(
+    () =>
+      assertConserved(
+        [
+          [5, 3],
+          [0, 1],
+        ],
+        5,
+      ),
+    /4 bytes on day 1, expected 5/,
+  );
   assert.throws(() => assertConserved([[6], [-1]], 5), /Internal error/);
 });

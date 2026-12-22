@@ -31,9 +31,7 @@ export interface Row {
   cls?: StorageClass | string;
 }
 export const csv = (rows: Row[]): string =>
-  rows
-    .map((r) => `"b","${r.key}","${r.size}","${r.modified}","${r.cls ?? 'STANDARD'}"\n`)
-    .join('');
+  rows.map((r) => `"b","${r.key}","${r.size}","${r.modified}","${r.cls ?? 'STANDARD'}"\n`).join('');
 
 export const repeat = (n: number, size: number, modified: string, cls?: string): Row[] =>
   Array.from({ length: n }, (_, i) => ({ key: `data/${i}`, size, modified, ...(cls && { cls }) }));

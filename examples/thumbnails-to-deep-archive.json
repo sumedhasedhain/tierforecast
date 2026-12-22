@@ -1,0 +1,10 @@
+{
+  "Rules": [
+    {
+      "ID": "thumbnails",
+      "Status": "Enabled",
+      "Filter": { "And": { "Prefix": "thumbnails/", "ObjectSizeGreaterThan": 0 } },
+      "Transitions": [{ "Days": 0, "StorageClass": "DEEP_ARCHIVE" }]
+    }
+  ]
+}

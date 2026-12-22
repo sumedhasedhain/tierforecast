@@ -46,8 +46,7 @@ export async function generate(o: GenerateOptions): Promise<string> {
     if (existsSync(p)) throw new UserError(`${p} already exists. Choose another --out folder.`);
   mkdirSync(o.out, { recursive: true });
   const rnd = random(o.seed);
-  const normal = (): number =>
-    Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(2 * Math.PI * rnd());
+  const normal = (): number => Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(2 * Math.PI * rnd());
   const bucket = 'synthetic-example-bucket';
 
   function* rows(): Generator<string> {

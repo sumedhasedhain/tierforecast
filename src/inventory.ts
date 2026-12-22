@@ -55,7 +55,8 @@ export function openInventory(paths: string[], schema: string | undefined): Inve
       throw new UserError(
         'CSV inventories have no header row. Pass the manifest.json, or copy its "fileSchema" into --schema "Bucket, Key, Size, ...".',
       );
-    for (const p of paths) if (!existsSync(p)) throw new UserError(`Inventory file ${p} not found.`);
+    for (const p of paths)
+      if (!existsSync(p)) throw new UserError(`Inventory file ${p} not found.`);
     return { files: paths, schema: parseSchema(schema), bucket: '', created: null };
   }
   if (paths.length > 1) throw new UserError('Pass one manifest.json, or only CSV files.');
@@ -70,7 +71,8 @@ export function openInventory(paths: string[], schema: string | undefined): Inve
   const dir = dirname(manifest);
   const files = m['files'].map((f: unknown) => {
     const key = (f as { key?: unknown } | null)?.key;
-    if (typeof key !== 'string') throw new UserError(`Manifest ${manifest} has a file without a key.`);
+    if (typeof key !== 'string')
+      throw new UserError(`Manifest ${manifest} has a file without a key.`);
     // Only the last path segment is used, so a manifest cannot point outside these folders.
     const name = basename(key.replaceAll('\\', '/'));
     const tried = [join(dir, name), join(dir, 'data', name), join(dir, '..', 'data', name)];
@@ -254,8 +256,7 @@ export function rowParser(
     if (iTags >= 0) {
       try {
         o.tags = Object.fromEntries(
-          f[iTags]!
-            .split('&')
+          f[iTags]!.split('&')
             .filter(Boolean)
             .map((p) => {
               const eq = p.indexOf('=');
@@ -321,7 +322,11 @@ export async function* readVersions(inv: Inventory, stats: ReadStats): AsyncGene
       for await (const line of lines(path(p))) {
         const o = JSON.parse(line) as S3Object & { lockedUntil?: number | null };
         o.lockedUntil =
-          o.lockedUntil === undefined ? -Infinity : o.lockedUntil === null ? Infinity : o.lockedUntil;
+          o.lockedUntil === undefined
+            ? -Infinity
+            : o.lockedUntil === null
+              ? Infinity
+              : o.lockedUntil;
         const g = groups.get(o.key);
         if (g) g.push(o);
         else groups.set(o.key, [o]);
@@ -341,4 +346,3 @@ export async function* readVersions(inv: Inventory, stats: ReadStats): AsyncGene
 /** Midnight UTC on or after the report time, or after now when it is unknown. */
 export const defaultStartDay = (inv: Inventory, now: number): number =>
   Math.ceil((inv.created ?? now) / DAY_MS);
-

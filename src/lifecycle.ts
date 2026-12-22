@@ -70,8 +70,7 @@ export function simulateVersion(
   let lastTransition = -Infinity;
   const lockedUntil = Math.ceil(o.lockedUntil / DAY_MS) - w.start;
 
-  const due = (a: When, since: number): number =>
-    (a.date ?? eligibleDay(since, a.days!)) - w.start;
+  const due = (a: When, since: number): number => (a.date ?? eligibleDay(since, a.days!)) - w.start;
 
   while (day < w.days) {
     let bestDay = w.days;
@@ -106,8 +105,7 @@ export function simulateVersion(
       const e = state ? r.noncurrentExpiration : r.expiration;
       if (e) {
         const at = Math.max(due(e, since), retained(e.newer), day);
-        if (w.versioned && !state)
-          offer(at, DELETE_MARKER, () => ({ day: at, kind: 'marker' }));
+        if (w.versioned && !state) offer(at, DELETE_MARKER, () => ({ day: at, kind: 'marker' }));
         else {
           const free = Math.max(at, lockedUntil);
           offer(free, PERMANENT_DELETE, () => ({ day: free, kind: 'delete' }));

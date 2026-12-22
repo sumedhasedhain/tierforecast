@@ -80,11 +80,7 @@ export const PREFERENCE: Record<TargetClass, number> = {
 };
 
 export type IntTier =
-  | 'INT_FREQUENT'
-  | 'INT_INFREQUENT'
-  | 'INT_ARCHIVE_INSTANT'
-  | 'INT_ARCHIVE'
-  | 'INT_DEEP_ARCHIVE';
+  'INT_FREQUENT' | 'INT_INFREQUENT' | 'INT_ARCHIVE_INSTANT' | 'INT_ARCHIVE' | 'INT_DEEP_ARCHIVE';
 
 /** Bytes billed at the class's own rate for one object. */
 export function billedBytes(cls: StorageClass, size: number): number {

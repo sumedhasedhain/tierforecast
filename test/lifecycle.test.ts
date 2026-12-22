@@ -79,12 +79,16 @@ test('AWS conflict examples 1 to 4', () => {
 
 test('an old object takes only the cheapest eligible transition on the first day', () => {
   const p = policy(
-    rule('r', {}, {
-      Transitions: [
-        { Days: 30, StorageClass: 'STANDARD_IA' },
-        { Days: 90, StorageClass: 'GLACIER' },
-      ],
-    }),
+    rule(
+      'r',
+      {},
+      {
+        Transitions: [
+          { Days: 30, StorageClass: 'STANDARD_IA' },
+          { Days: 90, StorageClass: 'GLACIER' },
+        ],
+      },
+    ),
   );
   const old = object({ modified: at('2024-01-01T00:00:00Z') });
   assert.deepEqual(one(old, p, window('2026-01-01')), ['2026-01-01 GLACIER']);
@@ -125,9 +129,13 @@ test('objects under 128 KB stay put unless a size filter or the older default sa
 
 test('size filters exclude their own bounds', () => {
   const p = policy(
-    rule('a', { And: { ObjectSizeGreaterThan: 500, ObjectSizeLessThan: 64000 } }, {
-      Expiration: { Days: 1 },
-    }),
+    rule(
+      'a',
+      { And: { ObjectSizeGreaterThan: 500, ObjectSizeLessThan: 64000 } },
+      {
+        Expiration: { Days: 1 },
+      },
+    ),
   );
   const hit = (size: number): number => one(object({ size }), p, window('2026-01-01')).length;
   assert.deepEqual([500, 501, 63999, 64000].map(hit), [0, 1, 1, 0]);
@@ -135,11 +143,15 @@ test('size filters exclude their own bounds', () => {
 
 test('in a versioned bucket a transition comes first, the delete marker a day later', () => {
   const p = policy(
-    rule('a', {}, {
-      ...to(10, 'GLACIER'),
-      Expiration: { Days: 10 },
-      NoncurrentVersionExpiration: { NoncurrentDays: 7 },
-    }),
+    rule(
+      'a',
+      {},
+      {
+        ...to(10, 'GLACIER'),
+        Expiration: { Days: 10 },
+        NoncurrentVersionExpiration: { NoncurrentDays: 7 },
+      },
+    ),
   );
   assert.deepEqual(one(object(), p, window('2026-01-01', { versioned: true })), [
     '2026-01-11 GLACIER',
@@ -151,10 +163,14 @@ test('in a versioned bucket a transition comes first, the delete marker a day la
 
 test('NewerNoncurrentVersions keeps that many, and an expiring current version counts', () => {
   const p = policy(
-    rule('a', {}, {
-      Expiration: { Days: 100 },
-      NoncurrentVersionExpiration: { NoncurrentDays: 1, NewerNoncurrentVersions: 1 },
-    }),
+    rule(
+      'a',
+      {},
+      {
+        Expiration: { Days: 100 },
+        NoncurrentVersionExpiration: { NoncurrentDays: 1, NewerNoncurrentVersions: 1 },
+      },
+    ),
   );
   const v = (iso: string, isLatest = false): S3Object => object({ modified: at(iso), isLatest });
   const versions = [
@@ -201,5 +217,8 @@ test('archive access tiers can only move further down', () => {
   const idle = object({ cls: 'INTELLIGENT_TIERING' });
   const zone = policy(rule('a', {}, to(100, 'ONEZONE_IA')));
   assert.deepEqual(one(idle, zone, window('2026-01-01')), []);
-  assert.equal(one(idle, policy(rule('a', {}, to(50, 'ONEZONE_IA'))), window('2026-01-01')).length, 1);
+  assert.equal(
+    one(idle, policy(rule('a', {}, to(50, 'ONEZONE_IA'))), window('2026-01-01')).length,
+    1,
+  );
 });

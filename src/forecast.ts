@@ -152,9 +152,7 @@ export async function forecast(opt: Options): Promise<Report> {
       : null,
   );
   const bins = scenarios.map((_, i) =>
-    i && stripped[i]
-      ? SIZE_EDGES.map(() => ({ kept: newUsage(), dropped: newUsage() }))
-      : null,
+    i && stripped[i] ? SIZE_EDGES.map(() => ({ kept: newUsage(), dropped: newUsage() })) : null,
   );
   const groups = new Map<string, Group>();
   const stats: ReadStats = { rows: 0, deleteMarkers: 0, excluded: new Map() };
@@ -236,12 +234,17 @@ export async function forecast(opt: Options): Promise<Report> {
       `${alreadyTiered} objects are already outside S3 Standard. The inventory does not say when they moved, so their minimum storage duration is counted from their last-modified date and early charges may be understated.`,
     );
   if (Math.floor(newest / DAY_MS) > opt.start)
-    warnings.push('Some objects are newer than the start date; they are billed from the start date.');
+    warnings.push(
+      'Some objects are newer than the start date; they are billed from the start date.',
+    );
   if (orphans)
     warnings.push(
       `${orphans} keys have no current version in the inventory; their newest version is treated as noncurrent from the start date.`,
     );
-  if (locked) warnings.push(`${locked} object versions are under Object Lock and are not deleted before it ends.`);
+  if (locked)
+    warnings.push(
+      `${locked} object versions are under Object Lock and are not deleted before it ends.`,
+    );
   if (frozen)
     warnings.push(`${frozen} objects have PENDING or FAILED replication, so lifecycle skips them.`);
   if (opt.tags && scenarios.some(usesTags) && !opt.inventory.schema.includes('tags'))
@@ -387,7 +390,8 @@ export function suggestThreshold(
   let best = 0;
   let bestBin = bins.length;
   for (let b = bins.length - 1; b >= 0; b--) {
-    suffix += priceUsage(bins[b]!.kept, rates, prices) - priceUsage(bins[b]!.dropped, rates, prices);
+    suffix +=
+      priceUsage(bins[b]!.kept, rates, prices) - priceUsage(bins[b]!.dropped, rates, prices);
     if (suffix < best - 1e-9) {
       best = suffix;
       bestBin = b;

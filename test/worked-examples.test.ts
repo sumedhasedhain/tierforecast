@@ -49,6 +49,7 @@ test('D: break-even day of 128 KB objects in Deep Archive is 613', async () => {
   const long = (await run(tempDir(), text, [deep], { days: 800 })).policies[0]!;
   assert.equal(long.breakEvenDay, 613);
   assert.equal(long.breakEvenDate, '2027-09-05');
+  assert.equal(long.objectsTransitioned, 1000);
   assert.equal(long.peakOverspend.day, 1);
   near(long.peakOverspend.amount, 0.04991996519);
   const year = (await run(tempDir(), text, [deep])).policies[0]!;

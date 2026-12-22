@@ -266,7 +266,11 @@ export function priceLedger(l: Ledger, prices: PriceTable): Priced {
     });
     objects += l.monitored[d]!;
     if (objects)
-      add(d, 'monitoring', (objects / 1000) * prices.monitoringPer1000ObjectMonths * cal.between(d, d + 1));
+      add(
+        d,
+        'monitoring',
+        (objects / 1000) * prices.monitoringPer1000ObjectMonths * cal.between(d, d + 1),
+      );
   }
   const monthly = new Map<string, number>();
   daily.forEach((usd, d) => {

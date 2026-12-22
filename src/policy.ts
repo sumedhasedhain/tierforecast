@@ -107,7 +107,8 @@ export function parsePolicy(raw: unknown, name: string): Policy {
   const when = (o: Json, at: string, minDays: number): When => {
     if ((o['Days'] === undefined) === (o['Date'] === undefined))
       bad(`${at} needs exactly one of Days or Date.`);
-    if (o['Days'] !== undefined) return { days: int(o['Days'], `${at}.Days`, minDays, 2 ** 31 - 1) };
+    if (o['Days'] !== undefined)
+      return { days: int(o['Days'], `${at}.Days`, minDays, 2 ** 31 - 1) };
     const s = str(o['Date'], `${at}.Date`);
     const ms = /^\d{4}-\d{2}-\d{2}/.test(s) ? Date.parse(s) : NaN;
     if (Number.isNaN(ms)) bad(`${at}.Date must be an ISO 8601 date.`);
@@ -143,7 +144,8 @@ export function parsePolicy(raw: unknown, name: string): Policy {
 
     // Filter: exactly one predicate, or And with several.
     const fields = ['Prefix', 'Tag', 'ObjectSizeGreaterThan', 'ObjectSizeLessThan', 'And'];
-    let f: Json = o['Filter'] === undefined ? { Prefix: o['Prefix'] } : obj(o['Filter'], at, fields);
+    let f: Json =
+      o['Filter'] === undefined ? { Prefix: o['Prefix'] } : obj(o['Filter'], at, fields);
     if (Object.keys(f).length > 1) bad(`${at}: put several filter conditions inside "And".`);
     if (f['And'] !== undefined)
       f = obj(f['And'], `${at} And`, [
@@ -152,15 +154,16 @@ export function parsePolicy(raw: unknown, name: string): Policy {
         'ObjectSizeGreaterThan',
         'ObjectSizeLessThan',
       ]);
-    const tags = [...(f['Tag'] === undefined ? [] : [f['Tag']]), ...list(f['Tags'], `${at} Tags`)].map(
-      (t) => {
-        const tag = obj(t, `${at} tag`, ['Key', 'Value']);
-        return {
-          key: str(tag['Key'], `${at} tag Key`),
-          value: tag['Value'] === undefined ? '' : str(tag['Value'], `${at} tag Value`),
-        };
-      },
-    );
+    const tags = [
+      ...(f['Tag'] === undefined ? [] : [f['Tag']]),
+      ...list(f['Tags'], `${at} Tags`),
+    ].map((t) => {
+      const tag = obj(t, `${at} tag`, ['Key', 'Value']);
+      return {
+        key: str(tag['Key'], `${at} tag Key`),
+        value: tag['Value'] === undefined ? '' : str(tag['Value'], `${at} tag Value`),
+      };
+    });
     if (new Set(tags.map((t) => t.key)).size !== tags.length)
       bad(`${at}: each tag key may appear once.`);
     const gt = f['ObjectSizeGreaterThan'];
