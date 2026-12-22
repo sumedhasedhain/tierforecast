@@ -27,8 +27,8 @@ export const esc = (s: string): string => clean(s).replace(/[&<>"']/g, (c) => EN
 
 /** Round tick values covering [lo, hi]. */
 export function ticks(lo: number, hi: number): number[] {
-  const span = hi - lo || 1;
-  const raw = span / 4;
+  if (hi <= lo) hi = lo + 1;
+  const raw = (hi - lo) / 4;
   const mag = 10 ** Math.floor(Math.log10(raw));
   const step = [1, 2, 5, 10].map((k) => k * mag).find((s) => s >= raw)!;
   const first = Math.floor(lo / step + 1e-9);
